@@ -2,21 +2,31 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Русскоязычная база карт Карточных войн"><title>Карточные войны — база карт</title> <link rel="icon" type="image/png" href="ава.png">
-<style>  
+<meta name="description" content="Русскоязычная база карт Карточных войн"><title>Карточные войны — база карт</title> <link rel="icon" type="image/png" href="mini/ава.png">
+<style>
 :root {
-  
+  color-scheme: dark;
   --bg: #10141c;
   --panel: #1a202b;
   --panel2: #232d3d;
+  --field: #101722;
   --text: #f4f6fb;
   --muted: #aeb9ca;
   --line: #364154;
   --accent: #a9ceff;
+
+  /* Сетка карт: ширина карты и отступ между картами */
+  --card-width: 168px;
+  --card-gap: 10px;
 }
 
 * {
   box-sizing: border-box;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
 }
 
 body {
@@ -26,38 +36,59 @@ body {
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+/* Пока открыта карта, страница под ней не прокручивается */
+html:has(.modal.open) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 header {
-  text-align: center;
-  padding: 30px 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
   background: #151c27;
   border-bottom: 1px solid var(--line);
 }
 
+.logo {
+  width: 76px;
+  height: 76px;
+  flex: none;
+}
+
 h1 {
   margin: 0;
-  font-size: clamp(27px, 5vw, 40px);
+  font-size: clamp(25px, 4vw, 36px);
+  line-height: 1.15;
 }
 
 header p {
   color: var(--muted);
-  margin: 8px 0 0;
+  margin: 4px 0 0;
 }
 
 main {
-  max-width: 1200px;
+  max-width: 1800px;
   margin: auto;
-  padding: 22px 16px 50px;
+  padding: 16px 16px 50px;
 }
 
 /* Фильтры */
 .filters {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 12px;
   padding: 16px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 14px;
 }
 
 .field {
@@ -65,6 +96,7 @@ main {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  grid-column: span 2;
 }
 
 .field label {
@@ -73,35 +105,52 @@ main {
   font-weight: 650;
 }
 
-.wide {
-  grid-column: span 2;
+.field.text {
+  grid-column: span 6;
+}
+
+.field.set {
+  grid-column: span 3;
+}
+
+.field.number {
+  grid-column: span 1;
+}
+
+input,
+select,
+button {
+  height: 44px;
+  border-radius: 9px;
+  font: inherit;
+  color: var(--text);
+  transition: border-color 0.15s;
 }
 
 input,
 select {
   width: 100%;
   min-width: 0;
-  padding: 11px 12px;
-  background: #101722;
-  color: var(--text);
+  padding: 0 12px;
+  background: var(--field);
   border: 1px solid #3b4960;
-  border-radius: 9px;
-  font: inherit;
+  text-overflow: ellipsis;
 }
 
-input:focus,
-select:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+input::placeholder {
+  color: #8b98ad;
+  opacity: 1;
+}
+
+input:hover,
+select:hover {
+  border-color: #5d6f8d;
 }
 
 button {
-  padding: 10px 13px;
+  padding: 0 14px;
   background: var(--panel2);
-  color: var(--text);
   border: 1px solid #52617a;
-  border-radius: 9px;
-  font: inherit;
   cursor: pointer;
 }
 
@@ -109,90 +158,74 @@ button:hover {
   border-color: var(--accent);
 }
 
-.filters .field:has(#reset) {
-  align-self: start;
+.field.action {
+  justify-content: flex-end;
 }
 
 #reset {
   width: 100%;
-  min-height: 42px;
-  height: 42px;
-  margin: 0;
+}
+
+/* Кнопка «Фильтры» нужна только на телефоне */
+#toggleFilters {
+  display: none;
 }
 
 #count {
   font-size: 14px;
   color: var(--muted);
-  margin: 8px 2px;
+  margin: 12px 2px 10px;
 }
 
-/* Галерея карточек */
+/* Галерея карт: в ряд встаёт столько карт, сколько помещается */
 .grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  align-items: start;
-  width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-width), 1fr));
+  gap: var(--card-gap);
 }
 
 .card {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  min-width: 0;
-  padding: 0;
-  margin: 0;
+  aspect-ratio: 1014 / 1417;
   overflow: hidden;
-  box-sizing: border-box;
-  border: 1px solid #364154;
-  border-radius: 4px;
-  background: #1a202b;
+  border-radius: 4.8% / 3.4%;
+  background: var(--panel);
   cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s;
 }
 
-.art {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  margin: 0;
-}
-
-.art img {
+.card img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
 
-.empty {
+@media (hover: hover) {
+  .card:hover {
+    position: relative;
+    z-index: 1;
+    transform: translateY(-4px) scale(1.03);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  padding: 12px;
+  text-align: center;
   color: var(--muted);
-  padding: 20px;
 }
 
-/* Планшеты */
-@media (max-width: 900px) {
-  .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* Телефоны */
-@media (max-width: 600px) {
-  .grid {
-    grid-template-columns: repeat(3, 115px);
-    justify-content: start;
-    justify-items: stretch;
-    gap: 6px;
-    width: 100%;
-  }
-
-  .card {
-    width: 115px;
-    max-width: 100%;
-  }
+.empty {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  padding: 40px 20px;
+  text-align: center;
 }
 
 /* Окно с информацией о карте */
@@ -204,8 +237,6 @@ button:hover {
   background: rgba(5, 7, 11, 0.88);
   padding: 18px;
   overflow-y: auto;
-  align-items: center;
-  justify-content: center;
 }
 
 .modal.open {
@@ -214,157 +245,280 @@ button:hover {
 
 .modal-inner {
   position: relative;
-  width: min(760px, 100%);
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  grid-template-rows: repeat(5, auto) 1fr auto;
+  column-gap: 28px;
+  width: min(900px, 100%);
+  margin: auto;
+  padding: 22px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 16px;
 }
 
+.modal-inner > * {
+  grid-column: 2;
+}
+
 .modal-inner h2 {
-  padding-right: 90px;
+  margin: 0;
+  padding-right: 120px;
+  min-height: 44px;
+  font-size: 26px;
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.modal-inner h3 {
+  margin: 22px 0 6px;
+  font-size: 16px;
 }
 
 .modal-art {
-  min-height: 180px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #202938;
-  border-radius: 12px;
-  padding: 16px;
-  text-align: center;
+  grid-column: 1;
+  grid-row: 1 / 7;
+  align-self: start;
 }
 
 .modal-art img {
   display: block;
-  max-width: 100%;
-  max-height: 430px;
+  width: 100%;
+  aspect-ratio: 1014 / 1417;
   object-fit: contain;
+  border-radius: 4.8% / 3.4%;
 }
 
-.close {
+.modal-inner .close {
   position: absolute;
-  right: 14px;
-  top: 14px;
+  right: 16px;
+  top: 16px;
 }
 
 .modal-effect {
+  margin: 0;
+  max-width: 65ch;
+  font-size: 17px;
+  line-height: 1.55;
   white-space: pre-wrap;
 }
 
+.modal-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Кнопка «Скачать карту» под картинкой */
+.modal-inner .download {
+  grid-column: 1;
+  grid-row: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  margin-top: 12px;
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 9px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.modal-inner .download:hover {
+  background: #c9e1ff;
+}
+
+.modal-inner .download[hidden] {
+  display: none;
+}
+
 /* Характеристики карты */
-.chips {
+.chips,
+.stats {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
-.chip {
-  display: inline-block;
+.chip,
+.stat {
   padding: 7px 10px;
   background: var(--panel2);
-  border: 1px solid var(--line);
   border-radius: 8px;
   font-size: 14px;
   line-height: 1.4;
 }
 
-/* Мобильное окно карты */
-@media (max-width: 600px) {
-  .modal {
-    padding: 8px;
-    align-items: center;
+.chip strong,
+.stat {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.stat strong {
+  margin-left: 4px;
+  color: var(--text);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Небольшие ноутбуки и планшеты */
+@media (max-width: 1150px) {
+  .field,
+  .field.number {
+    grid-column: span 3;
+  }
+
+  .field.set {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --card-width: 140px;
+    --card-gap: 8px;
   }
 
   .modal-inner {
-    width: 100%;
-    max-height: 95vh;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    column-gap: 20px;
+  }
+
+  .modal-inner h2 {
+    font-size: 21px;
+  }
+}
+
+/* Телефоны */
+@media (max-width: 600px) {
+  :root {
+    --card-width: 104px;
+    --card-gap: 6px;
+  }
+
+  header {
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .logo {
+    width: 56px;
+    height: 56px;
+  }
+
+  header p {
+    margin-top: 2px;
+    font-size: 14px;
+  }
+
+  main {
+    padding: 10px 10px 40px;
+  }
+
+  .filters {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .field,
+  .field.action {
+    grid-column: span 6;
+  }
+
+  .field.text,
+  .field.set {
+    grid-column: 1 / -1;
+  }
+
+  .field.number {
+    grid-column: span 4;
+  }
+
+  .field.action {
+    grid-column: 1 / -1;
+  }
+
+
+  #toggleFilters {
+    display: block;
+    grid-column: 1 / -1;
+  }
+
+  /* Свёрнуто: видны только поиск по названию и кнопка «Фильтры» */
+  .filters:not(.expanded) .extra {
+    display: none;
+  }
+
+  .modal {
+    padding: 8px;
+  }
+
+  .modal-inner {
+    display: block;
     padding: 14px;
     border-radius: 12px;
   }
 
   .modal-inner h2 {
     font-size: 21px;
-    padding-right: 75px;
-  }
-
-  .modal-art {
-    min-height: 120px;
-    padding: 8px;
+    padding-right: 116px;
+    margin-bottom: 10px;
   }
 
   .modal-art img {
+    width: auto;
     max-width: 100%;
-    max-height: 45vh;
+    height: 56vh;
+    margin: auto;
   }
 
-  .close {
+  .modal-inner .close {
     right: 10px;
     top: 10px;
-    padding: 8px 10px;
-    font-size: 13px;
   }
 
   .modal-effect {
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 16px;
   }
 }
-  /* Принудительное исправление сетки карточек */
-#results {
-  display: grid !important;
-  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-  grid-template-rows: none !important;
-  grid-auto-flow: row !important;
-  grid-auto-rows: auto !important;
-  justify-content: stretch !important;
-  justify-items: stretch !important;
-  align-items: start !important;
-  gap: 8px !important;
-  width: 100% !important;
-}
 
-#results .card {
-  width: 100% !important;
-  max-width: none !important;
-  grid-column: auto !important;
-  grid-row: auto !important;
-  position: relative !important;
-  margin: 0 !important;
-  transform: none !important;
-}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 
-@media (max-width: 600px) {
-  #results {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 6px !important;
+  .card:hover {
+    transform: none;
   }
 }
 </style></head><body>
-<header><h1>Карточные войны</h1><p>База данных карт · Банда Шкетов</p></header>
+<header><img class="logo" src="mini/ава.webp" onerror="this.onerror=null;this.src='ава.png'" alt="" width="76" height="76"><div><h1>Карточные войны</h1><p>База данных карт · Банда Шкетов</p></div></header>
 <main>
 <section class="filters" aria-label="Поиск и фильтры">
-<div class="field wide"><label for="nameSearch">Название карты</label><input id="nameSearch" placeholder="Введите название карты…" autocomplete="off"></div>
-<div class="field wide"><label for="effectSearch">Эффект</label><input id="effectSearch" placeholder="Введите слово или фразу из эффекта…" autocomplete="off"></div>
-<div class="field"><label for="typeFilter">Тип карты</label><select id="typeFilter"><option value="">Все типы</option><option>Существо</option><option>Заклинание</option><option>Строение</option><option>Герой</option></select></div>
-<div class="field"><label for="landFilter">Тип земли</label><select id="landFilter"><option value="">Все</option><option>Доброземельная</option><option>Болотная</option><option>Лавовая</option><option>Ледяная</option><option>Равнинная</option><option>Кукурузная</option><option>Песчаная</option><option>Радужная</option></select></div>
-<div class="field wide"><label for="setFilter">Набор</label><select id="setFilter"><option value="">Все наборы</option></select></div>
-<div class="field"><label for="filterCost">Стоимость</label><input id="filterCost" type="number" step="1" placeholder="Любая"></div>
-<div class="field"><label for="filterAttack">Атака</label><input id="filterAttack" type="number" step="1" placeholder="Любая"></div>
-<div class="field"><label for="filterDefense">Защита</label><input id="filterDefense" type="number" step="1" placeholder="Любая"></div>
-<div class="field">
-  <label aria-hidden="true">&nbsp;</label>
+<div class="field text"><label for="nameSearch">Название карты</label><input id="nameSearch" placeholder="Введите название карты…" autocomplete="off"></div>
+<button id="toggleFilters" type="button" aria-expanded="false">Фильтры</button>
+<div class="field text extra"><label for="effectSearch">Эффект</label><input id="effectSearch" placeholder="Введите слово или фразу из эффекта…" autocomplete="off"></div>
+<div class="field extra"><label for="typeFilter">Тип карты</label><select id="typeFilter"><option value="">Все типы</option><option>Существо</option><option>Заклинание</option><option>Строение</option><option>Герой</option></select></div>
+<div class="field extra"><label for="landFilter">Тип земли</label><select id="landFilter"><option value="">Все</option><option>Доброземельная</option><option>Болотная</option><option>Лавовая</option><option>Ледяная</option><option>Равнинная</option><option>Кукурузная</option><option>Песчаная</option><option>Радужная</option></select></div>
+<div class="field set extra"><label for="setFilter">Набор</label><select id="setFilter"><option value="">Все наборы</option></select></div>
+<div class="field number extra"><label for="filterCost">Стоимость</label><input id="filterCost" type="number" step="1" placeholder="Любая"></div>
+<div class="field number extra"><label for="filterAttack">Атака</label><input id="filterAttack" type="number" step="1" placeholder="Любая"></div>
+<div class="field number extra"><label for="filterDefense">Защита</label><input id="filterDefense" type="number" step="1" placeholder="Любая"></div>
+<div class="field action extra">
   <button id="reset" type="button">Сбросить</button>
 </div>
 </section>
 <div id="count" aria-live="polite">Найдено карт: 0</div>
-<section id="results" class="grid" aria-live="polite"></section></main><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+<section id="results" class="grid" aria-label="Карты"></section></main><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
 <div class="modal-inner"><button class="close" id="closeModal">Закрыть ✕</button><h2 id="modalTitle"></h2><div class="modal-art" id="modalArt"></div>
-<div id="modalMeta" class="chips" style="margin-top:12px"></div><div id="modalStats" class="stats"></div><h3>Эффект</h3><p id="modalEffect" class="modal-effect"></p><p id="modalNote" style="font-size:13px;color:var(--muted)"></p></div></div><script>
+<a class="download" id="downloadCard">Скачать карту</a>
+<div id="modalMeta" class="chips"></div><div id="modalStats" class="stats"></div><h3>Эффект</h3><p id="modalEffect" class="modal-effect"></p><p id="modalNote" class="modal-note"></p></div></div><script>
 // Демонстрационные данные. Добавляйте настоящие карты, копируя один объект.
 const cards = [
 {id: "1",name:"Древний грамотей",type:"Существо",set:"Финн против Джейка",land:"Равнинная",cost:1,attack:1,defense:7,effect:"ФЛЮП >>> Верни случайную радужную карту из твоего сброса себе на руку. Если ты контролируешь строение в этой зоне, получи 1 действие.",image:"Древний грамотей.png",note:"Древний грамотей"},
@@ -603,65 +757,144 @@ const $=id=>document.getElementById(id);const norm=s=>(s??"").toString().toLocal
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function initSets(){const sets=[...new Set(cards.map(c=>c.set).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ru"));$('setFilter').innerHTML='<option value="">Все наборы</option>'+sets.map(s=>`<option>${esc(s)}</option>`).join('');}
 function getResults(){const n=norm($('nameSearch').value);const e=norm($('effectSearch').value);const cost=$('filterCost').value.trim();const attack=$('filterAttack').value.trim();const defense=$('filterDefense').value.trim();return cards.filter(c=>(!n||norm(c.name).includes(n))&&(!e||norm(c.effect).includes(e))&&(!$('typeFilter').value||c.type===$('typeFilter').value)&&(!$('landFilter').value||c.land===$('landFilter').value)&&(!$('setFilter').value||c.set===$('setFilter').value)&&(cost===''||(c.cost!=null&&Number(c.cost)===Number(cost)))&&(attack===''||(c.attack!=null&&Number(c.attack)===Number(attack)))&&(defense===''||(c.defense!=null&&Number(c.defense)===Number(defense)))).sort((a,b)=>a.name.localeCompare(b.name,'ru'));}
-function art(c){return c.image?`<img src="${esc(c.image)}" alt="Изображение карты ${esc(c.name)}">`:`<div class="placeholder"><strong>${esc(c.name)}</strong><small>Здесь будет изображение карты</small></div>`;}
-function render() {
-  const list = getResults();
 
-  $('count').textContent = `Найдено карт: ${list.length}`;
+// Уменьшенная картинка для списка: папка mini, то же имя, расширение .webp.
+// Если её нет (например, карту только что добавили), покажется обычная картинка.
+const mini = c => 'mini/' + c.image.replace(/\.[^.]+$/, '') + '.webp';
 
-  $('results').innerHTML = list.length
-    ? list.map(c => `
-      <article
-        class="card"
-        tabindex="0"
-        role="button"
-        aria-label="${esc(c.name)}"
-        data-id="${esc(c.id)}"
-      >
-        <div class="art">${art(c)}</div>
-      </article>
-    `).join('')
-    : '<div class="empty">Ничего не найдено. Попробуйте изменить запрос или фильтры.</div>';
-
-  document.querySelectorAll('.card').forEach(el => {
-    const open = () => showCard(el.dataset.id);
-
-    el.addEventListener('click', open);
-
-    el.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        open();
-      }
-    });
-  });
-}function closeModal(){$('modal').classList.remove('open')}
-function showCard(id) {
-  const c = cards.find(x => x.id === id);
-  if (!c) return;
-
-  $('modalTitle').textContent = c.name;
-
-  $('modalArt').innerHTML = c.image
-    ? `<img src="${esc(c.image)}" alt="${esc(c.name)}">`
-    : `<div>${esc(c.name)}<br><small>Добавьте изображение и укажите путь в данных карты.</small></div>`;
-
-  $('modalMeta').innerHTML = `
-  ${c.type ? `<span class="chip"><strong>Тип карты:</strong> ${esc(c.type)}</span>` : ''}
-  ${c.land ? `<span class="chip"><strong>Тип земли:</strong> ${esc(c.land)}</span>` : ''}
-  ${c.set ? `<span class="chip"><strong>Набор:</strong> ${esc(c.set)}</span>` : ''}
-`;
-
-  $('modalStats').textContent = [
-    c.cost != null ? `Стоимость: ${c.cost}` : '',
-    c.attack != null ? `Атака: ${c.attack}` : '',
-    c.defense != null ? `Защита: ${c.defense}` : ''
-  ].filter(Boolean).join(' · ');
-
-  $('modalEffect').textContent = c.effect || 'Эффект не добавлен.';
-  $('modalNote').textContent = c.note || '';
-
-  $('modal').classList.add('open');
+function cardImage(c, alt) {
+  const img = new Image();
+  img.alt = alt;
+  img.decoding = 'async';
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = c.image;
+  };
+  return img;
 }
-['nameSearch', 'effectSearch'].forEach(id =>$(id).addEventListener('input', render));['filterCost', 'filterAttack', 'filterDefense'].forEach(id =>$(id).addEventListener('input', render));['typeFilter', 'landFilter', 'setFilter'].forEach(id =>$(id).addEventListener('change', render));$('reset').addEventListener('click', () => {['nameSearch', 'effectSearch', 'filterCost', 'filterAttack', 'filterDefense'].forEach(id => $(id).value = '');['typeFilter', 'landFilter', 'setFilter'].forEach(id => $(id).value = '');render();});$('closeModal').addEventListener('click', closeModal);$('modal').addEventListener('click', e => {if (e.target === $('modal')) closeModal();});document.addEventListener('keydown', e => {if (e.key === 'Escape') closeModal();});initSets();render();
+
+// Каждая карта создаётся один раз, поэтому поиск не перезагружает картинки.
+// Карты вставляются в сетку без пробелов между ними: лишний символ
+// (например, неразрывный пробел) занял бы в сетке место целой карты.
+const cardElements = new Map(cards.map(c => {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.tabIndex = 0;
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', c.name);
+
+  if (c.image) {
+    const img = cardImage(c, `Изображение карты ${c.name}`);
+    img.loading = 'lazy';
+    img.src = mini(c);
+    el.append(img);
+  } else {
+    el.innerHTML = `<div class="placeholder"><strong>${esc(c.name)}</strong><small>Здесь будет изображение карты</small></div>`;
+  }
+
+  el.addEventListener('click', () => showCard(c.id));
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      showCard(c.id);
+    }
+  });
+  return [c, el];
+}));
+
+function render() {
+  const list = getResults();
+  $('count').textContent = `Найдено карт: ${list.length}`;
+
+  if (list.length) {
+    $('results').replaceChildren(...list.map(c => cardElements.get(c)));
+  } else {
+    $('results').innerHTML = '<div class="empty">Ничего не найдено. Попробуйте изменить запрос или фильтры.</div>';
+  }
+
+  const active = extraFilters.filter(id => $(id).value.trim() !== '').length;
+  $('toggleFilters').textContent = active ? `Фильтры (${active})` : 'Фильтры';
+}
+
+let openedFrom = null;
+
+function closeModal() {
+  if (!$('modal').classList.contains('open')) return;
+  $('modal').classList.remove('open');
+  document.querySelector('main').inert = false;
+  if (openedFrom) openedFrom.focus({ preventScroll: true });
+}
+
+function showCard(id) {
+  const c = cards.find(x => x.id === id);
+  if (!c) return;
+
+  $('modalTitle').textContent = c.name;
+
+  if (c.image) {
+    // Сразу видна уменьшенная картинка, полная подставляется после загрузки
+    const img = cardImage(c, c.name);
+    img.src = mini(c);
+    const full = new Image();
+    full.alt = c.name;
+    full.src = c.image;
+    full.decode().then(() => { if (img.isConnected) img.replaceWith(full); }).catch(() => {});
+    $('modalArt').replaceChildren(img);
+  } else {
+    $('modalArt').innerHTML = `<div class="placeholder">${esc(c.name)}<br><small>Добавьте изображение и укажите путь в данных карты.</small></div>`;
+  }
+
+  // Скачивается исходная картинка в полном размере
+  $('downloadCard').hidden = !c.image;
+  if (c.image) {
+    $('downloadCard').href = c.image;
+    $('downloadCard').download = c.image.split('/').pop();
+  }
+
+  $('modalMeta').innerHTML = [
+    ['Тип карты', c.type],
+    ['Тип земли', c.land],
+    ['Набор', c.set]
+  ].filter(([, v]) => v).map(([k, v]) => `<span class="chip"><strong>${k}:</strong> ${esc(v)}</span>`).join('');
+
+  $('modalStats').innerHTML = [
+    ['Стоимость', c.cost],
+    ['Атака', c.attack],
+    ['Защита', c.defense]
+  ].filter(([, v]) => v != null).map(([k, v]) => `<span class="stat">${k}: <strong>${esc(v)}</strong></span>`).join('');
+
+  $('modalEffect').textContent = c.effect || 'Эффект не добавлен.';
+
+  // Примечание показывается, только если оно не повторяет название карты
+  $('modalNote').textContent = c.note && c.note !== c.name ? c.note : '';
+  $('modalNote').hidden = !$('modalNote').textContent;
+
+  openedFrom = document.activeElement;
+  $('modal').classList.add('open');
+  $('modal').scrollTop = 0;
+  document.querySelector('main').inert = true;
+  $('closeModal').focus({ preventScroll: true });
+}
+
+const extraFilters = ['effectSearch', 'typeFilter', 'landFilter', 'setFilter', 'filterCost', 'filterAttack', 'filterDefense'];
+const allFilters = ['nameSearch', ...extraFilters];
+
+allFilters.forEach(id => $(id).addEventListener($(id).tagName === 'SELECT' ? 'change' : 'input', render));
+
+$('reset').addEventListener('click', () => {
+  allFilters.forEach(id => { $(id).value = ''; });
+  render();
+});
+
+$('toggleFilters').addEventListener('click', () => {
+  const open = document.querySelector('.filters').classList.toggle('expanded');
+  $('toggleFilters').setAttribute('aria-expanded', open);
+});
+
+$('closeModal').addEventListener('click', closeModal);
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+initSets();
+render();
 </script></body></html>
